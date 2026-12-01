@@ -1,54 +1,44 @@
-# Modelos: instrucciones de ejecución y uso
+# Modelos del Gemelo Digital de Aruba
 
-## Requisitos
-
-- Python 3.13 (es la versión con la que se entrenaron los modelos).
-- Las librerías de `requirements.txt`, con las versiones indicadas. Desde la raíz del repositorio:
+Cada modelo tiene su propia carpeta. Dentro de cada una va su notebook, su `LEEME.md` y una carpeta `resultados/` con sus figuras, tablas y modelos exportados en `.pkl`.
 
 ```
-pip install -r requirements.txt
+modelos/
+├── catboost/              # XGBoost y CatBoost (modelo final: CatBoost) + division_datos.py
+├── sarimax/               # SARIMAX
+├── holt_winters/          # Holt-Winters
+└── lstm/                  # LSTM
 ```
 
-Es importante usar las mismas versiones de `xgboost`, `catboost` y `scikit-learn`, porque los `.pkl` se guardan con ellas y con otras versiones pueden no cargar o dar avisos.
+## Reglas comunes para que los modelos se puedan comparar
 
-## Cómo reproducir el trabajo
+Todos los modelos usan `catboost/division_datos.py`, así entrenan y se evalúan con los mismos datos, fechas y métricas.
 
-1. Generar el dataset del modelo (si no está ya en el repositorio):
-   `python ETL/TransformadasYCalculadas/calcular_target.py`
-   Crea `ETL/TransformadasYCalculadas/dataset_modelo_5min.csv.gz`.
-2. Abrir `modelos/modelos_xgboost_catboost.ipynb` y ejecutar todas las celdas ("Ejecutar todo"). Tarda unos 15 minutos, sobre todo por el ajuste de hiperparámetros, la validación cruzada temporal y el entrenamiento de los seis horizontes.
-3. Las figuras, tablas y modelos se guardan en `resultados/05_modelos/`.
-
-Los targets a 5, 10, 15 y 20 minutos no están en el dataset: se crean al principio del notebook moviendo la columna `P_renovable_MW` 1, 2, 3 y 4 filas (una fila son 5 minutos).
-
-## Modelos exportados
-
-En `resultados/05_modelos/modelos/`:
-
-| Archivo | Modelo | Predice la generación renovable dentro de |
+| Parte | Fechas | Para qué |
 |---|---|---|
-| `catboost_5min_final.pkl` | CatBoost ajustado | 5 minutos |
-| `catboost_10min_final.pkl` | CatBoost ajustado | 10 minutos |
-| `catboost_15min_final.pkl` | CatBoost ajustado | 15 minutos |
-| `catboost_20min_final.pkl` | CatBoost ajustado | 20 minutos |
-| `catboost_1h_final.pkl` | CatBoost ajustado (modelo final) | 1 hora |
-| `xgboost_1h_final.pkl` | XGBoost ajustado | 1 hora |
-| `catboost_24h_final.pkl` | CatBoost ajustado | 24 horas |
+| Train | 01/09/2025 – 30/04/2026 | Entrenar |
+| Validación | 01/05/2026 – 30/06/2026 | Ajustar hiperparámetros (o `TimeSeriesSplit` sobre train + validación) |
+| Test | 01/07/2026 – 17/09/2026 | Solo la evaluación final |
 
-Cada `.pkl` es un diccionario con el modelo, la lista de variables en el orden en que hay que pasarlas, el nombre del target, el preprocesamiento necesario y las versiones de las librerías.
+- Horizontes: 5, 10, 15 y 20 minutos, 1 hora y 24 horas.
+- Métricas: MAE, RMSE y R², en train y en test, comparadas con la persistencia.
+- Nunca se entrena ni se eligen hiperparámetros con el test. Nunca se baraja al azar (es una serie temporal).
 
-## Ejemplo de uso
+## Cómo usar la división desde un notebook de una subcarpeta
 
 ```python
-import joblib
-import pandas as pd
+import sys
+sys.path.append("../catboost")   # division_datos.py está en modelos/catboost/
 
-paquete = joblib.load("resultados/05_modelos/modelos/catboost_1h_final.pkl")
+from division_datos import cargar_datos, dividir, variables_modelo, evaluar, persistencia, TARGETS
 
-datos = pd.read_csv("ETL/TransformadasYCalculadas/dataset_modelo_5min.csv.gz", index_col="timestamp")
-datos = datos[datos["hay_lectura"] == 1]          # solo filas con lectura real
-
-prediccion = paquete["modelo"].predict(datos[paquete["variables"]])
+datos = cargar_datos()
+train, val, test = dividir(datos, TARGETS["1 hora"])
+variables = variables_modelo(datos)
 ```
 
-No hace falta escalar ni codificar las variables: los modelos de árboles las usan tal cual.
+## Qué tiene que dejar cada modelo en su carpeta
+
+1. El notebook ejecutado y comentado.
+2. `resultados/figuras`, `resultados/tablas` y `resultados/modelos` (los `.pkl`).
+3. Un `LEEME.md` con las dependencias y cómo cargar el modelo y predecir.

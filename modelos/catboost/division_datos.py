@@ -5,8 +5,14 @@ Todos los modelos del grupo deben usar este archivo para cargar los datos y
 separarlos en train, validación y test. Así se entrenan y se evalúan en las
 mismas condiciones y los resultados se pueden comparar en una misma tabla.
 
-Uso desde un notebook que esté en la carpeta modelos/:
+Está en modelos/catboost/. Uso desde un notebook de esta misma carpeta:
 
+    from division_datos import cargar_datos, dividir, variables_modelo, evaluar
+
+Desde otra carpeta de modelos/ (sarimax/, holt_winters/, lstm/):
+
+    import sys
+    sys.path.append("../catboost")
     from division_datos import cargar_datos, dividir, variables_modelo, evaluar
 
     datos = cargar_datos()
@@ -31,7 +37,7 @@ import pandas as pd
 from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
 
 # Ruta al dataset, relativa a este archivo (funciona desde cualquier carpeta)
-DATASET = Path(__file__).resolve().parent.parent / "ETL" / "TransformadasYCalculadas" / "dataset_modelo_5min.csv.gz"
+DATASET = Path(__file__).resolve().parent.parent.parent / "ETL" / "TransformadasYCalculadas" / "dataset_modelo_5min.csv.gz"
 
 # Fechas de corte
 INICIO_VALIDACION = "2026-05-01"
