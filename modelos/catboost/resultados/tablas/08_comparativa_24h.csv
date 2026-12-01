@@ -1,0 +1,6 @@
+modelo,MAE (MW),RMSE (MW),R²,mejora sobre la persistencia (%)
+Persistencia,1.961,2.886,0.422,0.0
+XGBoost (A),1.768,2.485,0.572,9.864
+CatBoost (A),1.531,2.196,0.665,21.925
+XGBoost (B),1.666,2.398,0.601,15.04
+CatBoost (B),1.499,2.178,0.671,23.589
