@@ -2,12 +2,15 @@
 
 ## Contenido de la carpeta
 
-| Archivo | Qué es |
+| Archivo o carpeta | Qué es |
 |---|---|
 | `modelos_xgboost_catboost.ipynb` | Notebook con el entrenamiento, el ajuste, la comparación y la exportación |
 | `division_datos.py` | División común de los datos (la usan todos los modelos del grupo) |
-| `modelo_final.py` | Junta los CatBoost de todos los horizontes en un solo archivo y permite predecir con él |
-| `resultados/` | Figuras, tablas y modelos exportados |
+| `modelo_final.py` | Crea el archivo del modelo final y permite cargarlo y predecir con él |
+| `resultados/figuras` | Gráficos del notebook |
+| `resultados/tablas` | Tablas de métricas y comparaciones |
+| `resultados/modelos` | Modelos exportados (`.pkl`) |
+| `catboost_info/` | Carpeta temporal que crea CatBoost al entrenar (no se sube a Git) |
 
 ## Requisitos
 
@@ -25,9 +28,8 @@ Es importante usar las mismas versiones de `xgboost`, `catboost` y `scikit-learn
 1. Generar el dataset del modelo (si no está ya en el repositorio):
    `python ETL/TransformadasYCalculadas/calcular_target.py`
    Crea `ETL/TransformadasYCalculadas/dataset_modelo_5min.csv.gz`.
-2. Abrir `modelos/catboost/modelos_xgboost_catboost.ipynb` y ejecutar todas las celdas ("Ejecutar todo"). Tarda unos 15 minutos.
+2. Abrir `modelos/catboost/modelos_xgboost_catboost.ipynb` y ejecutar todas las celdas ("Ejecutar todo"). Tarda unos 15 minutos, sobre todo por el ajuste de hiperparámetros, la validación cruzada y el entrenamiento de los seis horizontes.
 3. Las figuras, tablas y modelos se guardan en `modelos/catboost/resultados/`.
-4. El notebook crea al final `catboost_modelo_final.pkl`. Si solo se quiere rehacer ese archivo a partir de los individuales: `python modelos/catboost/modelo_final.py`.
 
 ## Modelos exportados
 
@@ -35,9 +37,8 @@ En `modelos/catboost/resultados/modelos/`:
 
 | Archivo | Qué contiene |
 |---|---|
-| **`catboost_modelo_final.pkl`** | **Modelo final para la aplicación: los seis CatBoost juntos (5, 10, 15 y 20 min, 1 h y 24 h)** |
-| `catboost_5min_final.pkl` … `catboost_24h_final.pkl` | El CatBoost de cada horizonte por separado |
-| `xgboost_1h_final.pkl` | XGBoost ajustado a 1 hora (segundo modelo de la comparación) |
+| **`catboost_modelo_final.pkl`** | **Modelo final para la aplicación:** los seis CatBoost juntos (5, 10, 15 y 20 minutos, 1 hora y 24 horas), con las variables, el preprocesamiento y las versiones |
+| `xgboost_1h_final.pkl` | XGBoost ajustado a 1 hora, el modelo con el que comparamos |
 
 ## Uso del modelo final en la aplicación
 
@@ -55,7 +56,7 @@ predecir(paquete, datos)                 # tabla con todos los horizontes
 
 `datos` tiene que tener las columnas del dataset del modelo (las que genera `calcular_target.py`), solo con filas con `hay_lectura == 1`. No hace falta escalar ni codificar nada.
 
-Sin usar `modelo_final.py`, el archivo también se puede cargar directamente, porque es un diccionario:
+El archivo también se puede cargar sin `modelo_final.py`, porque es un diccionario:
 
 ```python
 import joblib
