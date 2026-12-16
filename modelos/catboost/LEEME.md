@@ -1,4 +1,13 @@
-# Modelos: instrucciones de ejecución y uso
+# CatBoost (modelo final) y XGBoost
+
+## Contenido de la carpeta
+
+| Archivo | Qué es |
+|---|---|
+| `modelos_xgboost_catboost.ipynb` | Notebook con el entrenamiento, el ajuste, la comparación y la exportación |
+| `division_datos.py` | División común de los datos (la usan todos los modelos del grupo) |
+| `modelo_final.py` | Junta los CatBoost de todos los horizontes en un solo archivo y permite predecir con él |
+| `resultados/` | Figuras, tablas y modelos exportados |
 
 ## Requisitos
 
@@ -16,39 +25,41 @@ Es importante usar las mismas versiones de `xgboost`, `catboost` y `scikit-learn
 1. Generar el dataset del modelo (si no está ya en el repositorio):
    `python ETL/TransformadasYCalculadas/calcular_target.py`
    Crea `ETL/TransformadasYCalculadas/dataset_modelo_5min.csv.gz`.
-2. Abrir `modelos/catboost/modelos_xgboost_catboost.ipynb` y ejecutar todas las celdas ("Ejecutar todo"). Tarda unos 15 minutos, sobre todo por el ajuste de hiperparámetros, la validación cruzada temporal y el entrenamiento de los seis horizontes.
+2. Abrir `modelos/catboost/modelos_xgboost_catboost.ipynb` y ejecutar todas las celdas ("Ejecutar todo"). Tarda unos 15 minutos.
 3. Las figuras, tablas y modelos se guardan en `modelos/catboost/resultados/`.
-
-Los targets a 5, 10, 15 y 20 minutos no están en el dataset: se crean al principio del notebook moviendo la columna `P_renovable_MW` 1, 2, 3 y 4 filas (una fila son 5 minutos).
+4. El notebook crea al final `catboost_modelo_final.pkl`. Si solo se quiere rehacer ese archivo a partir de los individuales: `python modelos/catboost/modelo_final.py`.
 
 ## Modelos exportados
 
 En `modelos/catboost/resultados/modelos/`:
 
-| Archivo | Modelo | Predice la generación renovable dentro de |
-|---|---|---|
-| `catboost_5min_final.pkl` | CatBoost ajustado | 5 minutos |
-| `catboost_10min_final.pkl` | CatBoost ajustado | 10 minutos |
-| `catboost_15min_final.pkl` | CatBoost ajustado | 15 minutos |
-| `catboost_20min_final.pkl` | CatBoost ajustado | 20 minutos |
-| `catboost_1h_final.pkl` | CatBoost ajustado (modelo final) | 1 hora |
-| `xgboost_1h_final.pkl` | XGBoost ajustado | 1 hora |
-| `catboost_24h_final.pkl` | CatBoost ajustado | 24 horas |
+| Archivo | Qué contiene |
+|---|---|
+| **`catboost_modelo_final.pkl`** | **Modelo final para la aplicación: los seis CatBoost juntos (5, 10, 15 y 20 min, 1 h y 24 h)** |
+| `catboost_5min_final.pkl` … `catboost_24h_final.pkl` | El CatBoost de cada horizonte por separado |
+| `xgboost_1h_final.pkl` | XGBoost ajustado a 1 hora (segundo modelo de la comparación) |
 
-Cada `.pkl` es un diccionario con el modelo, la lista de variables en el orden en que hay que pasarlas, el nombre del target, el preprocesamiento necesario y las versiones de las librerías.
+## Uso del modelo final en la aplicación
 
-## Ejemplo de uso
+```python
+import sys
+sys.path.append("modelos/catboost")
+from modelo_final import cargar_modelo_final, predecir, horizontes_disponibles
+
+paquete = cargar_modelo_final()
+horizontes_disponibles(paquete)          # ['5 min', '10 min', '15 min', '20 min', '1 hora', '24 horas']
+
+predecir(paquete, datos, "1 hora")       # predicción de un horizonte (MW)
+predecir(paquete, datos)                 # tabla con todos los horizontes
+```
+
+`datos` tiene que tener las columnas del dataset del modelo (las que genera `calcular_target.py`), solo con filas con `hay_lectura == 1`. No hace falta escalar ni codificar nada.
+
+Sin usar `modelo_final.py`, el archivo también se puede cargar directamente, porque es un diccionario:
 
 ```python
 import joblib
-import pandas as pd
-
-paquete = joblib.load("modelos/catboost/resultados/modelos/catboost_1h_final.pkl")
-
-datos = pd.read_csv("ETL/TransformadasYCalculadas/dataset_modelo_5min.csv.gz", index_col="timestamp")
-datos = datos[datos["hay_lectura"] == 1]          # solo filas con lectura real
-
-prediccion = paquete["modelo"].predict(datos[paquete["variables"]])
+paquete = joblib.load("modelos/catboost/resultados/modelos/catboost_modelo_final.pkl")
+modelo = paquete["horizontes"]["1 hora"]["modelo"]
+prediccion = modelo.predict(datos[paquete["variables"]])
 ```
-
-No hace falta escalar ni codificar las variables: los modelos de árboles las usan tal cual.
