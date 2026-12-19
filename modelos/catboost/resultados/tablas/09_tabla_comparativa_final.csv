@@ -1,0 +1,5 @@
+modelo,configuración,árboles,tiempo (s),MAE train,RMSE train,R² train,MAE validación,RMSE validación,R² validación,MAE test,RMSE test,R² test,observaciones
+XGBoost inicial,"depth 6, lr 0.05, min_child_weight 1",66,,0.437,0.621,0.971,0.677,1.143,0.909,0.606,1.078,0.919,Parámetros de partida
+XGBoost ajustado,"depth 4, lr 0.03, min_child_weight 10",153,12.2,0.466,0.743,0.959,0.532,0.906,0.943,0.523,0.935,0.939,Mejor combinación en validación
+CatBoost inicial,"depth 6, lr 0.05, l2_leaf_reg 3",174,,0.442,0.684,0.965,0.507,0.894,0.944,0.508,0.942,0.938,Parámetros de partida
+CatBoost ajustado,"depth 6, lr 0.03, l2_leaf_reg 3",269,4.8,0.445,0.694,0.964,0.503,0.883,0.946,0.507,0.945,0.938,Mejor combinación en validación
