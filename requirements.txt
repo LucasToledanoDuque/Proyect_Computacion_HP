@@ -9,6 +9,7 @@ selenium
 ipykernel==7.4.0
 requests==2.34.2
 scikit-learn==1.9.1
+statsmodels==0.14.6
 xgboost==3.4.1
 catboost==1.2.10
 joblib==1.6.0
