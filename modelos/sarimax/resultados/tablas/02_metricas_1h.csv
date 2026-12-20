@@ -1,0 +1,3 @@
+conjunto,MAE,RMSE,R2,n
+Train (ultimo tramo),0.485,0.995,0.935,1826
+Test,0.472,0.839,0.951,1826
